@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using System.Text;
 using SmartJewelry.Web.Models;
+using SmartJewelry.Web.ViewModels.Auth;
 
 namespace SmartJewelry.Web.Controllers;
 
@@ -107,14 +108,37 @@ public class ExternalAuthController : Controller
 
             var response = await client.PostAsync("Auth/social-login", content);
             var responseContent = await response.Content.ReadAsStringAsync();
+            
+            _logger.LogInformation("Social login API response - StatusCode: {StatusCode}, Content: {Content}", 
+                response.StatusCode, responseContent);
+
+            // Deserialize response regardless of HTTP status
+            var result = JsonSerializer.Deserialize<ApiResponse<AuthResponse>>(
+                responseContent,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            );
+
+            _logger.LogInformation("Deserialized result - Success: {Success}, Message: {Message}", 
+                result?.Success, result?.Message);
+
+            // Kiểm tra nếu API trả về Success = false (ví dụ: email chưa đăng ký)
+            if (result?.Success == false || result?.Data == null)
+            {
+                _logger.LogWarning("Social login failed: {Message}", result?.Message ?? "Unknown error");
+                
+                // Sign out khỏi Cookies scheme để xóa authentication
+                await HttpContext.SignOutAsync("Cookies");
+                
+                _logger.LogInformation("Signed out user due to failed social login");
+                
+                // Sử dụng TempData và redirect về trang Login đúng cách
+                TempData["ErrorMessage"] = result?.Message ?? "Đăng nhập thất bại. Vui lòng thử lại.";
+                
+                return RedirectToAction("Login", "Auth");
+            }
 
             if (response.IsSuccessStatusCode)
             {
-                var result = JsonSerializer.Deserialize<ApiResponse<AuthResponse>>(
-                    responseContent,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                );
-
                 if (result?.Success == true && result.Data?.Token != null)
                 {
                     // Log token information for debugging

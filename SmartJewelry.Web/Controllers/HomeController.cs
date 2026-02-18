@@ -14,8 +14,19 @@ public class HomeController : Controller
     }
 
     // GET: /Home/Index - Trang home cho tất cả mọi người
-    public IActionResult Index()
+    public IActionResult Index(bool? preview = null)
     {
+        // If user is logged in and is admin, redirect to admin dashboard
+        // Unless they explicitly want to preview the website (preview=true)
+        if (User.Identity?.IsAuthenticated == true && preview != true)
+        {
+            var userRole = User.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value;
+            if (userRole == "admin")
+            {
+                return RedirectToAction("Dashboard", "Admin");
+            }
+        }
+        
         return View();
     }
 }

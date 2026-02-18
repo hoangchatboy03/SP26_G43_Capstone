@@ -1,0 +1,293 @@
+@model EditUserViewModel
+@{
+    ViewData["Title"] = "Chỉnh sửa người dùng";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <style>
+        .form-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(255, 158, 196, 0.08);
+            overflow: hidden;
+            border: 1px solid #ffe4ec;
+        }
+        
+        .form-container form {
+            padding: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            font-weight: 600;
+            color: #5a3f5f;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #ffe4ec;
+            padding: 0.625rem 1rem;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #ff9ec4;
+            box-shadow: 0 0 0 0.2rem rgba(255, 158, 196, 0.15);
+        }
+        
+        .form-check-input:checked {
+            background-color: #ff9ec4;
+            border-color: #ff9ec4;
+        }
+        
+        .form-check-input:focus {
+            border-color: #ff9ec4;
+            box-shadow: 0 0 0 0.2rem rgba(255, 158, 196, 0.15);
+        }
+        
+        .form-check-label {
+            color: #5a3f5f;
+            font-weight: 500;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            padding: 1.5rem 2rem;
+            background: linear-gradient(135deg, #fff5f7 0%, #fffbfc 100%);
+            border-top: 1px solid #ffe4ec;
+            margin: 2rem -2rem -2rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #ffb3d9 0%, #ff9ec4 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 158, 196, 0.4);
+            color: white;
+            background: linear-gradient(135deg, #ff9ec4 0%, #ff85b5 100%);
+        }
+        
+        .btn-outline-secondary {
+            border: 2px solid #ffe4ec;
+            color: #5a3f5f;
+            padding: 0.65rem 1.5rem;
+            font-weight: 600;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .btn-outline-secondary:hover {
+            background: #fff5f7;
+            border-color: #ff9ec4;
+            color: #5a3f5f;
+        }
+        
+        .password-input-wrapper {
+            position: relative;
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #a78b9a;
+            cursor: pointer;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            transition: color 0.3s;
+        }
+        
+        .toggle-password:hover {
+            color: #ff9ec4;
+        }
+        
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        hr {
+            border-color: #ffe4ec;
+            opacity: 1;
+        }
+        
+        h4 {
+            color: #5a3f5f;
+            font-weight: 600;
+        }
+    </style>
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <div>
+            <h1>Chỉnh sửa người dùng</h1>
+            <p class="text-muted">Cập nhật thông tin tài khoản #@Model.UserId</p>
+        </div>
+        <a href="@Url.Action("Users", "Admin")" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    @if (ViewData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="form-container">
+        <form method="post" asp-action="EditUser" asp-route-id="@Model.UserId">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="UserId" />
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="Username" class="form-label">Tên đăng nhập</label>
+                        <input asp-for="Username" class="form-control" placeholder="Nhập tên đăng nhập" />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="Email" class="form-label">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" placeholder="user@example.com" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Role" class="form-label">Vai trò</label>
+                <select asp-for="Role" class="form-select">
+                    <option value="admin">Quản trị viên (Admin)</option>
+                    <option value="store_manager">Quản lý cửa hàng (Store Manager)</option>
+                    <option value="sales_staff">Nhân viên bán hàng (Sales Staff)</option>
+                    <option value="inventory_manager">Quản kho (Inventory Manager)</option>
+                    <option value="content_creator">Nhân viên nội dung (Content Creator)</option>
+                    <option value="customer">Khách hàng (Customer)</option>
+                </select>
+                <span asp-validation-for="Role" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label">
+                                Tài khoản hoạt động
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input asp-for="EmailVerified" class="form-check-input" type="checkbox" />
+                            <label asp-for="EmailVerified" class="form-check-label">
+                                Email đã xác thực
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4" />
+
+            <h4>Đặt lại mật khẩu (tùy chọn)</h4>
+            <p class="text-muted">Để trống nếu không muốn thay đổi mật khẩu</p>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="NewPassword" class="form-label">Mật khẩu mới</label>
+                        <div class="password-input-wrapper">
+                            <input asp-for="NewPassword" type="password" class="form-control" placeholder="••••••••" id="newPasswordInput" />
+                            <button type="button" class="toggle-password" onclick="togglePassword('newPasswordInput', 'eyeIcon1')">
+                                <svg id="eyeIcon1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <span asp-validation-for="NewPassword" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label asp-for="ConfirmNewPassword" class="form-label">Xác nhận mật khẩu mới</label>
+                        <div class="password-input-wrapper">
+                            <input asp-for="ConfirmNewPassword" type="password" class="form-control" placeholder="••••••••" id="confirmNewPasswordInput" />
+                            <button type="button" class="toggle-password" onclick="togglePassword('confirmNewPasswordInput', 'eyeIcon2')">
+                                <svg id="eyeIcon2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <span asp-validation-for="ConfirmNewPassword" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Cập nhật
+                </button>
+                <a href="@Url.Action("Users", "Admin")" class="btn btn-outline-secondary">
+                    Hủy
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+    
+    <script>
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = `
+                    <path d="M3 3L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M10.5 10.677C10.0284 11.1233 9.75 11.7369 9.75 12.4167C9.75 13.7974 10.8193 14.9167 12.1429 14.9167C12.7926 14.9167 13.3807 14.6276 13.8095 14.1429" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M6.66667 6.66667C4.52934 8.0599 2.92091 10.0834 2 12.5C3.63636 16.6108 7.47404 19.5 12 19.5C14.0503 19.5 15.9681 18.9274 17.6098 17.9417M9.5 5.12622C10.2858 4.87564 11.1267 4.75 12 4.75C16.526 4.75 20.3636 7.63919 22 11.75C21.3734 13.324 20.4376 14.7306 19.2671 15.8944" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                `;
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = `
+                    <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                `;
+            }
+        }
+    </script>
+}

@@ -90,7 +90,7 @@ public class EmailValidationService : IEmailValidationService
         "vinaphone.com.vn", "mobifone.vn",
         
         // Các ISP và edu
-        "edu", "ac.uk", "edu.vn"
+        "edu", "ac.uk", "edu.vn", "fpt.edu.vn"
     };
 
     public EmailValidationService(ILogger<EmailValidationService> logger)

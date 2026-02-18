@@ -205,10 +205,11 @@ public class AuthService : IAuthService
             // Kiểm tra tài khoản có active không
             if (!(user.IsActive ?? true))
             {
+                _logger.LogWarning("Login attempt blocked - Account banned/suspended: {Email}", user.Email);
                 return new AuthResponseDto
                 {
                     Success = false,
-                    Message = "Tài khoản đã bị khóa. Vui lòng liên hệ hỗ trợ"
+                    Message = "Tài khoản của bạn đã bị tạm khóa hoặc vô hiệu hóa. Vui lòng liên hệ bộ phận hỗ trợ để biết thêm chi tiết."
                 };
             }
 
@@ -362,60 +363,89 @@ public class AuthService : IAuthService
 
             if (user != null)
             {
+                // Kiểm tra tài khoản có bị khóa không
+                if (!(user.IsActive ?? true))
+                {
+                    _logger.LogWarning("Social login attempt blocked - Account banned: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
+                    return new AuthResponseDto
+                    {
+                        Success = false,
+                        Message = "Tài khoản của bạn đã bị tạm khóa hoặc vô hiệu hóa. Vui lòng liên hệ bộ phận hỗ trợ để biết thêm chi tiết."
+                    };
+                }
+                
                 // User đã tồn tại với social login này
                 _logger.LogInformation("Existing social user logged in: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
             }
             else
             {
-                // Kiểm tra user có tồn tại qua email không (user đã đăng ký bằng email/password)
+                // Kiểm tra user có tồn tại qua email không (user đã đăng ký bằng email/password hoặc social)
+                _logger.LogInformation("Searching for user with email: '{Email}'", email);
                 user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+                
+                _logger.LogInformation("User found: {Found}, Email searched: '{Email}'", user != null, email);
 
                 if (user != null)
                 {
+                    // Kiểm tra tài khoản có bị khóa không
+                    if (!(user.IsActive ?? true))
+                    {
+                        _logger.LogWarning("Social login linking attempt blocked - Account banned: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
+                        return new AuthResponseDto
+                        {
+                            Success = false,
+                            Message = "Tài khoản của bạn đã bị tạm khóa hoặc vô hiệu hóa. Vui lòng liên hệ bộ phận hỗ trợ để biết thêm chi tiết."
+                        };
+                    }
+                    
                     // User đã tồn tại với email, liên kết social login
                     user.SocialLoginProvider = socialLoginDto.Provider;
                     user.SocialLoginId = providerUserId;
+                    user.EmailVerified = true; // Social login tự động verify email
                     user.UpdatedAt = DateTime.UtcNow;
                     
                     _logger.LogInformation("Linked social login to existing user: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
                 }
                 else
                 {
+                    // User chưa tồn tại - TỰ ĐỘNG TẠO TÀI KHOẢN MỚI
+                    _logger.LogInformation("Creating new user via social login: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
+                    
+                    // Tạo username từ email
+                    var emailPrefix = email.Split('@')[0];
+                    var existingUsername = await _context.Users.FirstOrDefaultAsync(u => u.Username == emailPrefix);
+                    var username = existingUsername != null ? $"{emailPrefix}_{Guid.NewGuid().ToString().Substring(0, 4)}" : emailPrefix;
+                    
                     // Tạo user mới với social login
-                    var username = email.Split('@')[0];
-                    var existingUsername = await _context.Users.FirstOrDefaultAsync(u => u.Username == username);
-                    if (existingUsername != null)
-                    {
-                        username = $"{username}_{Guid.NewGuid().ToString().Substring(0, 4)}";
-                    }
-
                     user = new User
                     {
                         Username = username,
                         Email = email,
                         Role = UserRoles.Customer,
-                        PasswordHash = string.Empty, // Social login không cần password
+                        PasswordHash = string.Empty, // Social login không cần password, nhưng database yêu cầu NOT NULL
                         SocialLoginProvider = socialLoginDto.Provider,
                         SocialLoginId = providerUserId,
                         IsActive = true,
+                        EmailVerified = true, // Social login tự động verify email
                         CreatedAt = DateTime.UtcNow,
                         UpdatedAt = DateTime.UtcNow
                     };
-
+                    
                     _context.Users.Add(user);
                     await _context.SaveChangesAsync();
-
+                    
                     // Tạo Customer record
                     var customer = new Customer
                     {
                         UserId = user.UserId,
+                        Phone = null, // Có thể bổ sung sau
                         LoyaltyPoints = 0,
                         CustomerTier = "bronze"
                     };
                     _context.Customers.Add(customer);
                     await _context.SaveChangesAsync();
-
-                    // Tạo CustomerProfile
+                    
+                    // Tạo CustomerProfile trống
                     var profile = new CustomerProfile
                     {
                         CustomerId = customer.CustomerId,
@@ -424,11 +454,8 @@ public class AuthService : IAuthService
                     };
                     _context.CustomerProfiles.Add(profile);
                     await _context.SaveChangesAsync();
-
-                    _logger.LogInformation("New user created via social login: {Email}, Provider: {Provider}", email, socialLoginDto.Provider);
-
-                    // Gửi email chào mừng
-                    _ = Task.Run(async () => await _emailService.SendWelcomeEmailAsync(user.Email, user.Username));
+                    
+                    _logger.LogInformation("New user created via {Provider}: {Email}", socialLoginDto.Provider, email);
                 }
             }
 

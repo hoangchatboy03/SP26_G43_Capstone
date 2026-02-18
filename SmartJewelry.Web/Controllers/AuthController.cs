@@ -31,6 +31,13 @@ public class AuthController : Controller
     {
         if (User.Identity?.IsAuthenticated == true)
         {
+            // Redirect based on user role
+            var userRole = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value;
+            if (userRole == "admin")
+            {
+                return RedirectToAction("Dashboard", "Admin");
+            }
+            
             return RedirectToAction("Index", "Home");
         }
 
@@ -151,7 +158,21 @@ public class AuthController : Controller
 
                 _logger.LogInformation("User {Email} logged in successfully with {ClaimCount} claims", model.Email, claims.Count);
                 
-                return LocalRedirect(model.ReturnUrl ?? Url.Content("~/"));
+                // Redirect based on role
+                if (!string.IsNullOrEmpty(model.ReturnUrl))
+                {
+                    return LocalRedirect(model.ReturnUrl);
+                }
+                
+                // Check if user is Admin and redirect to Admin Dashboard
+                var userRole = claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value;
+                if (userRole == "admin")
+                {
+                    return RedirectToAction("Dashboard", "Admin");
+                }
+                
+                // Default redirect to home page
+                return RedirectToAction("Index", "Home");
             }
             else
             {

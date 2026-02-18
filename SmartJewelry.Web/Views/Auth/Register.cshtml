@@ -1,6 +1,6 @@
-@model RegisterViewModel
+﻿@model RegisterViewModel
 @{
-    ViewData["Title"] = "�ang k�";
+    ViewData["Title"] = "Ðang ký";
     Layout = null;
 }
 
@@ -12,7 +12,7 @@
     <title>@ViewData["Title"] - Smart Jewelry</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -98,6 +98,39 @@
 
         .form-control.is-invalid {
             border-color: #ef4444;
+        }
+
+        .password-input-wrapper {
+            position: relative;
+        }
+
+        .password-input-wrapper .form-control {
+            padding-right: 48px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #71706c;
+            transition: color 0.2s ease;
+        }
+
+        .toggle-password:hover {
+            color: #27251F;
+        }
+
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
         }
 
         .text-danger {
@@ -249,7 +282,57 @@
         .back-home svg {
             width: 16px;
             height: 16px;
-        }        
+        }
+        
+        .password-strength {
+            margin-top: 8px;
+            height: 4px;
+            background: #e7e5e4;
+            border-radius: 2px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: all 0.3s ease;
+            border-radius: 2px;
+        }
+        
+        .password-strength-text {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .strength-weak .password-strength-bar {
+            width: 33%;
+            background: #ef4444;
+        }
+        
+        .strength-weak .password-strength-text {
+            color: #ef4444;
+        }
+        
+        .strength-medium .password-strength-bar {
+            width: 66%;
+            background: #f59e0b;
+        }
+        
+        .strength-medium .password-strength-text {
+            color: #f59e0b;
+        }
+        
+        .strength-strong .password-strength-bar {
+            width: 100%;
+            background: #10b981;
+        }
+        
+        .strength-strong .password-strength-text {
+            color: #10b981;
+        }
     </style>
 </head>
 <body>
@@ -258,33 +341,61 @@
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M19 12H5M5 12L12 19M5 12L12 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            Quay v? trang ch?
+            Quay về trang chủ
         </a>
         
         <div class="auth-header">
             <div class="logo">
                 <img src="~/images/image-Photoroom (1).png" />
             </div>
-            <h1 class="auth-title">T?o t�i kho?n</h1>
-            <p class="auth-subtitle">Tr? th�nh th�nh vi�n Smart Jewelry</p>
+            <h1 class="auth-title">Tạo tài khoản</h1>
+            <p class="auth-subtitle">Trở thành thành viên của Ornée</p>
         </div>
         @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
         <form asp-action="Register" method="post">
-            <div class="form-group"><label asp-for="FullName" class="form-label">H? v� t�n</label><input asp-for="FullName" class="form-control" placeholder="Nh?p h? v� t�n" /><span asp-validation-for="FullName" class="text-danger"></span></div>
+            <div class="form-group"><label asp-for="FullName" class="form-label">Họ và tên</label><input asp-for="FullName" class="form-control" placeholder="Nhập họ và tên" /><span asp-validation-for="FullName" class="text-danger"></span></div>
             <div class="form-group"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" placeholder="email@example.com" /><span asp-validation-for="Email" class="text-danger"></span></div>
             <div class="form-row">
-                <div class="form-group"><label asp-for="Password" class="form-label">M?t kh?u</label><input asp-for="Password" type="password" class="form-control" placeholder="��������" /><span asp-validation-for="Password" class="text-danger"></span></div>
-                <div class="form-group"><label asp-for="ConfirmPassword" class="form-label">X�c nh?n</label><input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="��������" /><span asp-validation-for="ConfirmPassword" class="text-danger"></span></div>
+                <div class="form-group">
+                    <label asp-for="Password" class="form-label">Mật khẩu</label>
+                    <div class="password-input-wrapper">
+                        <input asp-for="Password" type="password" class="form-control" placeholder="••••••••" id="passwordInput" oninput="checkPasswordStrength()" />
+                        <button type="button" class="toggle-password" onclick="togglePassword('passwordInput', 'eyeIcon1')">
+                            <svg id="eyeIcon1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="passwordStrengthIndicator" class="password-strength" style="display: none;">
+                        <div class="password-strength-bar"></div>
+                    </div>
+                    <div id="passwordStrengthText" class="password-strength-text" style="display: none;"></div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="form-group">
+                    <label asp-for="ConfirmPassword" class="form-label">Xác nhận</label>
+                    <div class="password-input-wrapper">
+                        <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••••" id="confirmPasswordInput" />
+                        <button type="button" class="toggle-password" onclick="togglePassword('confirmPasswordInput', 'eyeIcon2')">
+                            <svg id="eyeIcon2" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
             </div>
-            <button type="submit" class="btn btn-primary">�ang k�</button>
+            <button type="submit" class="btn btn-primary">Ðang ký</button>
         </form>
-        <div class="divider">Ho?c dang k� v?i</div>
+        <div class="divider">Hoặc đăng ký với</div>
         <form asp-controller="ExternalAuth" asp-action="Login" method="get">
             <input type="hidden" name="provider" value="Google" />
             <input type="hidden" name="returnUrl" value="/" />
             <button type="submit" class="btn btn-social">
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                �ang k� v?i Google
+                Ðăng ký với Google
             </button>
         </form>
 
@@ -295,13 +406,86 @@
                 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" fill="#1877F2"/>
                 </svg>
-                �ang k� v?i Facebook
+                Ðăng ký với Facebook
             </button>
         </form>
-        <div class="auth-footer"><p>�� c� t�i kho?n? <a asp-action="Login">�ang nh?p ngay</a></p></div>
+        <div class="auth-footer"><p>Ðã có tài khoản <a asp-action="Login">Ðang nhập ngay</a></p></div>
     </div>
     <script src="~/js/jquery-1.11.0.min.js"></script>
     <script src="~/js/bootstrap.bundle.min.js"></script>
     @await Html.PartialAsync("_ValidationScriptsPartial")
+    
+    <script>
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const eyeIcon = document.getElementById(iconId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.innerHTML = `
+                    <path d="M3 3L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M10.5 10.677C10.0284 11.1233 9.75 11.7369 9.75 12.4167C9.75 13.7974 10.8193 14.9167 12.1429 14.9167C12.7926 14.9167 13.3807 14.6276 13.8095 14.1429" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M6.66667 6.66667C4.52934 8.0599 2.92091 10.0834 2 12.5C3.63636 16.6108 7.47404 19.5 12 19.5C14.0503 19.5 15.9681 18.9274 17.6098 17.9417M9.5 5.12622C10.2858 4.87564 11.1267 4.75 12 4.75C16.526 4.75 20.3636 7.63919 22 11.75C21.3734 13.324 20.4376 14.7306 19.2671 15.8944" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                `;
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.innerHTML = `
+                    <path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2.45825 12C3.73253 7.94288 7.52281 5 12.0004 5C16.4781 5 20.2684 7.94291 21.5426 12C20.2684 16.0571 16.4781 19 12.0005 19C7.52281 19 3.73251 16.0571 2.45825 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                `;
+            }
+        }
+        
+        function checkPasswordStrength() {
+            const password = document.getElementById('passwordInput').value;
+            const indicator = document.getElementById('passwordStrengthIndicator');
+            const text = document.getElementById('passwordStrengthText');
+            
+            if (!password || password.length === 0) {
+                indicator.style.display = 'none';
+                text.style.display = 'none';
+                indicator.className = 'password-strength';
+                return;
+            }
+            
+            indicator.style.display = 'block';
+            text.style.display = 'block';
+            
+            let strength = 0;
+            let strengthText = '';
+            
+            // Kiểm tra độ dài
+            if (password.length >= 6) strength++;
+            if (password.length >= 8) strength++;
+            if (password.length >= 12) strength++;
+            
+            // Kiểm tra có chữ hoa
+            if (/[A-Z]/.test(password)) strength++;
+            
+            // Kiểm tra có chữ thường
+            if (/[a-z]/.test(password)) strength++;
+            
+            // Kiểm tra có số
+            if (/[0-9]/.test(password)) strength++;
+            
+            // Kiểm tra có ký tự đặc biệt
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+            
+            // Xác định mức độ mạnh
+            indicator.className = 'password-strength';
+            if (strength <= 3) {
+                indicator.classList.add('strength-weak');
+                strengthText = 'Mật khẩu yếu';
+            } else if (strength <= 5) {
+                indicator.classList.add('strength-medium');
+                strengthText = 'Mật khẩu trung bình';
+            } else {
+                indicator.classList.add('strength-strong');
+                strengthText = 'Mật khẩu mạnh';
+            }
+            
+            text.textContent = strengthText;
+        }
+    </script>
 </body>
 </html>

@@ -1,0 +1,180 @@
+@model List<SystemConfigViewModel>
+@{
+    ViewData["Title"] = "Cấu hình hệ thống";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <div>
+            <h1>Cấu hình hệ thống</h1>
+            <p class="text-muted">Quản lý các thiết lập và cấu hình hệ thống</p>
+        </div>
+    </div>
+
+    @if (ViewData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="config-sections">
+        @if (Model.Any())
+        {
+            var groupedConfigs = Model.GroupBy(c => c.ConfigType).OrderBy(g => g.Key);
+
+            @foreach (var group in groupedConfigs)
+            {
+                <div class="config-section">
+                    <h3 class="section-title">
+                        <i class="bi bi-@GetConfigIcon(group.Key)"></i>
+                        @GetConfigTypeDisplayName(group.Key)
+                    </h3>
+
+                    <div class="table-responsive">
+                        <table class="table admin-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 30%;">Cấu hình</th>
+                                    <th style="width: 40%;">Giá trị</th>
+                                    <th style="width: 20%;">Cập nhật</th>
+                                    <th style="width: 10%;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var config in group)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@config.ConfigKey</strong>
+                                            @if (!string.IsNullOrEmpty(config.Description))
+                                            {
+                                                <br />
+                                                <small class="text-muted">@config.Description</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            <code class="config-value">@config.ConfigValue</code>
+                                        </td>
+                                        <td>
+                                            @if (config.UpdatedAt.HasValue)
+                                            {
+                                                <span>@config.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                                @if (!string.IsNullOrEmpty(config.UpdatedByUsername))
+                                                {
+                                                    <br />
+                                                    <small class="text-muted">bởi @config.UpdatedByUsername</small>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">Chưa cập nhật</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    onclick="editConfig(@config.ConfigId, '@config.ConfigKey', '@config.ConfigValue')"
+                                                    title="Chỉnh sửa">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <p class="text-muted">Chưa có cấu hình nào.</p>
+        }
+    </div>
+</div>
+
+<!-- Edit Config Modal -->
+<div class="modal fade" id="editConfigModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chỉnh sửa cấu hình</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editConfigForm" method="post" asp-action="UpdateSystemConfig">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" id="editConfigId" name="configId" />
+                    
+                    <div class="form-group">
+                        <label class="form-label">Khóa cấu hình</label>
+                        <input type="text" id="editConfigKey" class="form-control" readonly />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Giá trị</label>
+                        <input type="text" id="editConfigValue" name="configValue" class="form-control" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function editConfig(configId, configKey, configValue) {
+            document.getElementById('editConfigId').value = configId;
+            document.getElementById('editConfigKey').value = configKey;
+            document.getElementById('editConfigValue').value = configValue;
+            
+            var modal = new bootstrap.Modal(document.getElementById('editConfigModal'));
+            modal.show();
+        }
+    </script>
+}
+
+@functions {
+    string GetConfigTypeDisplayName(string configType)
+    {
+        return configType switch
+        {
+            "GoldRate" => "Giá vàng & Tỷ giá",
+            "Payment" => "Thanh toán",
+            "Email" => "Email",
+            "Security" => "Bảo mật",
+            "General" => "Chung",
+            _ => configType
+        };
+    }
+
+    string GetConfigIcon(string configType)
+    {
+        return configType switch
+        {
+            "GoldRate" => "currency-exchange",
+            "Payment" => "credit-card",
+            "Email" => "envelope",
+            "Security" => "shield-check",
+            "General" => "gear",
+            _ => "gear"
+        };
+    }
+}

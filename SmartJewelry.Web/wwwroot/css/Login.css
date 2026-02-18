@@ -84,6 +84,39 @@ body {
         border-color: #ef4444;
     }
 
+.password-input-wrapper {
+    position: relative;
+}
+
+    .password-input-wrapper .form-control {
+        padding-right: 48px;
+    }
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #71706c;
+    transition: color 0.2s ease;
+}
+
+    .toggle-password:hover {
+        color: #27251F;
+    }
+
+    .toggle-password svg {
+        width: 20px;
+        height: 20px;
+    }
+
 .text-danger {
     color: #ef4444;
     font-size: 12px;

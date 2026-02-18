@@ -1,0 +1,452 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <style>
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(255, 158, 196, 0.08);
+            border: 1px solid #ffe4ec;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #ffe4ec;
+        }
+        
+        .chart-header h3 {
+            margin: 0;
+            color: #5a3f5f;
+            font-weight: 600;
+        }
+        
+        .chart-header .icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #ffb3d9 0%, #ff9ec4 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        @@media (max-width: 992px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .chart-wrapper.large {
+            height: 350px;
+        }
+    </style>
+}
+
+<div class="admin-container">
+    <div class="admin-header">
+        <h1>Admin Dashboard</h1>
+        <p class="text-muted">Tổng quan hệ thống Smart Jewelry</p>
+    </div>
+
+    @if (ViewData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @ViewData["ErrorMessage"]
+        </div>
+    }
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon users">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="stat-content">
+                <h3>@Model.TotalUsers</h3>
+                <p>Tổng người dùng</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon active">
+                <i class="bi bi-person-check-fill"></i>
+            </div>
+            <div class="stat-content">
+                <h3>@Model.ActiveUsers</h3>
+                <p>Người dùng hoạt động</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon orders">
+                <i class="bi bi-cart-fill"></i>
+            </div>
+            <div class="stat-content">
+                <h3>@Model.TotalOrders</h3>
+                <p>Tổng đơn hàng</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon revenue">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+            <div class="stat-content">
+                <h3>@Model.TotalRevenue.ToString("N0")</h3>
+                <p>Doanh thu (VNĐ)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="chart-container">
+        <div class="chart-header">
+            <h3><i class="bi bi-graph-up me-2"></i>Doanh thu 12 tháng gần nhất</h3>
+            <div class="icon">
+                <i class="bi bi-currency-dollar"></i>
+            </div>
+        </div>
+        <div class="chart-wrapper large">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3><i class="bi bi-people me-2"></i>Phân bố người dùng</h3>
+                <div class="icon">
+                    <i class="bi bi-pie-chart"></i>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="usersChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3><i class="bi bi-cart me-2"></i>Đơn hàng theo trạng thái</h3>
+                <div class="icon">
+                    <i class="bi bi-bar-chart"></i>
+                </div>
+            </div>
+            <div class="chart-wrapper">
+                <canvas id="ordersChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h2>Thao tác nhanh</h2>
+        <div class="action-grid">
+            <a href="@Url.Action("Users", "Admin")" class="action-card">
+                <i class="bi bi-people"></i>
+                <span>Quản lý người dùng</span>
+            </a>
+            <a href="@Url.Action("CreateUser", "Admin")" class="action-card">
+                <i class="bi bi-person-plus"></i>
+                <span>Tạo người dùng mới</span>
+            </a>
+            <a href="@Url.Action("SystemConfig", "Admin")" class="action-card">
+                <i class="bi bi-gear"></i>
+                <span>Cấu hình hệ thống</span>
+            </a>
+            <a href="@Url.Action("AuditLogs", "Admin")" class="action-card">
+                <i class="bi bi-journal-text"></i>
+                <span>Audit Logs</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="recent-section">
+        <h2>Hoạt động gần đây</h2>
+        @if (Model.RecentActivities.Any())
+        {
+            <div class="activity-list">
+                @foreach (var activity in Model.RecentActivities)
+                {
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="bi bi-@GetActivityIcon(activity.ActionType)"></i>
+                        </div>
+                        <div class="activity-content">
+                            <p class="activity-text">
+                                <strong>@(activity.Username ?? "System")</strong> 
+                                @GetActivityText(activity.ActionType) 
+                                <span class="entity-name">@activity.EntityName</span>
+                                @if (activity.EntityId.HasValue)
+                                {
+                                    <span class="entity-id">#@activity.EntityId</span>
+                                }
+                            </p>
+                            <p class="activity-time">@activity.ActionTimestamp.ToString("dd/MM/yyyy HH:mm:ss")</p>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">Chưa có hoạt động nào.</p>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        @using System.Text.Json
+        // Màu sắc chủ đạo hồng sữa dâu
+        const colors = {
+            primary: '#ff9ec4',
+            primaryLight: '#ffb3d9',
+            secondary: '#a78b9a',
+            success: '#93e5c5',
+            danger: '#ffb3c1',
+            warning: '#ffd4a3',
+            info: '#c4a7e7',
+            light: '#fff5f7'
+        };
+
+        // Chart.js default config
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#5a3f5f';
+
+        // Revenue Chart (Line) - Using real data from server
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        const revenueData = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyRevenue));
+        const revenueChart = new Chart(revenueCtx, {
+            type: 'line',
+            data: {
+                labels: revenueData.map(d => d.month),
+                datasets: [{
+                    label: 'Doanh thu (triệu VNĐ)',
+                    data: revenueData.map(d => d.revenue),
+                    borderColor: colors.primary,
+                    backgroundColor: 'rgba(255, 158, 196, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: colors.primary,
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(90, 63, 95, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8,
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y.toFixed(0) + ' triệu VNĐ';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 228, 236, 0.5)'
+                        },
+                        ticks: {
+                            callback: function(value) {
+                                return value + 'M';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Users Distribution Chart (Doughnut) - Using real data from server
+        const usersCtx = document.getElementById('usersChart').getContext('2d');
+        const usersByRole = @Html.Raw(JsonSerializer.Serialize(Model.UsersByRole));
+        const usersChart = new Chart(usersCtx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(usersByRole),
+                datasets: [{
+                    data: Object.values(usersByRole),
+                    backgroundColor: [
+                        colors.primary,
+                        colors.success,
+                        colors.info,
+                        colors.warning,
+                        colors.primaryLight,
+                        colors.danger
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            usePointStyle: true,
+                            padding: 15,
+                            generateLabels: function(chart) {
+                                const data = chart.data;
+                                return data.labels.map((label, i) => ({
+                                    text: label + ': ' + data.datasets[0].data[i],
+                                    fillStyle: data.datasets[0].backgroundColor[i],
+                                    hidden: false,
+                                    index: i
+                                }));
+                            }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(90, 63, 95, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Orders Status Chart (Bar) - Using real data from server
+        const ordersCtx = document.getElementById('ordersChart').getContext('2d');
+        const ordersByStatus = @Html.Raw(JsonSerializer.Serialize(Model.OrdersByStatus));
+        const ordersChart = new Chart(ordersCtx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(ordersByStatus),
+                datasets: [{
+                    label: 'Số đơn hàng',
+                    data: Object.values(ordersByStatus),
+                    backgroundColor: [
+                        colors.warning,
+                        colors.info,
+                        colors.primary,
+                        colors.success,
+                        colors.danger
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(90, 63, 95, 0.9)',
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(context) {
+                                return 'Số đơn: ' + context.parsed.y;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 228, 236, 0.5)'
+                        },
+                        ticks: {
+                            stepSize: 20
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}
+
+@functions {
+    string GetActivityIcon(string actionType)
+    {
+        return actionType switch
+        {
+            "CREATE" => "plus-circle-fill",
+            "UPDATE" => "pencil-fill",
+            "DELETE" => "trash-fill",
+            "LOGIN" => "box-arrow-in-right",
+            "LOGOUT" => "box-arrow-right",
+            _ => "circle-fill"
+        };
+    }
+
+    string GetActivityText(string actionType)
+    {
+        return actionType switch
+        {
+            "CREATE" => "đã tạo",
+            "UPDATE" => "đã cập nhật",
+            "DELETE" => "đã xóa",
+            "LOGIN" => "đã đăng nhập vào",
+            "LOGOUT" => "đã đăng xuất khỏi",
+            _ => "đã thao tác trên"
+        };
+    }
+}
